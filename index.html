@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3D物理台球</title>
+  <link rel="stylesheet" href="/src/main.css">
+</head>
+<body>
+  <div id="game-ui">
+    <div id="power-bar">
+      <div id="power-fill"></div>
+    </div>
+    <div id="power-text">力度: <span id="power-value">0</span>%</div>
+    <div id="turn-indicator">当前回合: <span id="current-player">白球</span></div>
+    <div id="cue-ball-status">白球状态: <span id="ball-status">在桌上</span></div>
+    <div id="message"></div>
+    <div id="controls-hint">
+      <p>按住鼠标左键拖动瞄准，松开击球</p>
+      <p>按 SPACE 重新摆放白球</p>
+      <p>按 R 重置游戏</p>
+    </div>
+  </div>
+  <div id="container"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
