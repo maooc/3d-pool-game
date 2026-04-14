@@ -179,15 +179,34 @@ function onMouseMove(event) {
     document.getElementById('power-fill').style.width = `${power}%`;
     document.getElementById('power-value').textContent = Math.round(power);
 
-    const direction = new THREE.Vector3(
-      aimStartPos.x - aimEndPos.x,
-      0,
-      aimStartPos.y - aimEndPos.y
-    ).normalize();
+    const startMouse = new THREE.Vector2(
+      (aimStartPos.x / window.innerWidth) * 2 - 1,
+      -(aimStartPos.y / window.innerHeight) * 2 + 1
+    );
+    const endMouse = new THREE.Vector2(
+      (aimEndPos.x / window.innerWidth) * 2 - 1,
+      -(aimEndPos.y / window.innerHeight) * 2 + 1
+    );
 
-    const aimEndPoint = cueBall.position.clone().add(direction.multiplyScalar(10));
-    updateAimLine(cueBall.position.clone().setY(BALL_RADIUS), aimEndPoint);
-    aimLine.visible = true;
+    raycaster.setFromCamera(startMouse, camera);
+    const planeY = new THREE.Plane(new THREE.Vector3(0, 1, 0), -BALL_RADIUS);
+    const startPoint = new THREE.Vector3();
+    raycaster.ray.intersectPlane(planeY, startPoint);
+
+    raycaster.setFromCamera(endMouse, camera);
+    const endPoint = new THREE.Vector3();
+    raycaster.ray.intersectPlane(planeY, endPoint);
+
+    if (startPoint && endPoint) {
+      const direction = new THREE.Vector3()
+        .subVectors(startPoint, endPoint)
+        .setY(0)
+        .normalize();
+
+      const aimEndPoint = cueBall.position.clone().add(direction.multiplyScalar(10));
+      updateAimLine(cueBall.position.clone().setY(BALL_RADIUS), aimEndPoint);
+      aimLine.visible = true;
+    }
   }
 }
 
@@ -199,20 +218,39 @@ function onMouseUp(event) {
   aimLine.visible = false;
 
   if (power > 5) {
-    const direction = new THREE.Vector3(
-      aimStartPos.x - aimEndPos.x,
-      0,
-      aimStartPos.y - aimEndPos.y
-    ).normalize();
-
-    const force = power * 0.15;
-    cueBall.userData.velocity.set(
-      direction.x * force,
-      0,
-      direction.z * force
+    const startMouse = new THREE.Vector2(
+      (aimStartPos.x / window.innerWidth) * 2 - 1,
+      -(aimStartPos.y / window.innerHeight) * 2 + 1
+    );
+    const endMouse = new THREE.Vector2(
+      (aimEndPos.x / window.innerWidth) * 2 - 1,
+      -(aimEndPos.y / window.innerHeight) * 2 + 1
     );
 
-    document.getElementById('message').textContent = '';
+    raycaster.setFromCamera(startMouse, camera);
+    const planeY = new THREE.Plane(new THREE.Vector3(0, 1, 0), -BALL_RADIUS);
+    const startPoint = new THREE.Vector3();
+    raycaster.ray.intersectPlane(planeY, startPoint);
+
+    raycaster.setFromCamera(endMouse, camera);
+    const endPoint = new THREE.Vector3();
+    raycaster.ray.intersectPlane(planeY, endPoint);
+
+    if (startPoint && endPoint) {
+      const direction = new THREE.Vector3()
+        .subVectors(startPoint, endPoint)
+        .setY(0)
+        .normalize();
+
+      const force = power * 0.15;
+      cueBall.userData.velocity.set(
+        direction.x * force,
+        0,
+        direction.z * force
+      );
+
+      document.getElementById('message').textContent = '';
+    }
   }
 
   power = 0;
