@@ -23,18 +23,24 @@ export function checkBallCollision(ball1, ball2) {
     const nx = dx / distance;
     const nz = dz / distance;
 
-    const dvx = ball1.userData.velocity.x - ball2.userData.velocity.x;
-    const dvz = ball1.userData.velocity.z - ball2.userData.velocity.z;
+    const v1n = ball1.userData.velocity.x * nx + ball1.userData.velocity.z * nz;
+    const v2n = ball2.userData.velocity.x * nx + ball2.userData.velocity.z * nz;
 
-    const dvn = dvx * nx + dvz * nz;
-
-    if (dvn > 0) {
+    if (v1n - v2n > 0) {
       const restitution = 0.95;
 
-      ball1.userData.velocity.x -= dvn * nx * restitution;
-      ball1.userData.velocity.z -= dvn * nz * restitution;
-      ball2.userData.velocity.x += dvn * nx * restitution;
-      ball2.userData.velocity.z += dvn * nz * restitution;
+      const v1nNew = (v1n + v2n + (v2n - v1n) * restitution) / 2;
+      const v2nNew = (v1n + v2n + (v1n - v2n) * restitution) / 2;
+
+      const v1t = ball1.userData.velocity.x - v1n * nx;
+      const v1tZ = ball1.userData.velocity.z - v1n * nz;
+      const v2t = ball2.userData.velocity.x - v2n * nx;
+      const v2tZ = ball2.userData.velocity.z - v2n * nz;
+
+      ball1.userData.velocity.x = v1nNew * nx + v1t;
+      ball1.userData.velocity.z = v1nNew * nz + v1tZ;
+      ball2.userData.velocity.x = v2nNew * nx + v2t;
+      ball2.userData.velocity.z = v2nNew * nz + v2tZ;
 
       const overlap = minDistance - distance;
       ball1.position.x -= overlap * nx * 0.5;
