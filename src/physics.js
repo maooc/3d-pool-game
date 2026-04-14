@@ -1,3 +1,5 @@
+import * as THREE from 'three';
+
 export function updatePhysics(ball, deltaTime) {
   const gravity = 9.8;
   const friction = 0.99;
@@ -19,7 +21,7 @@ export function checkBallCollision(ball1, ball2) {
   const distance = Math.sqrt(dx * dx + dz * dz);
   const minDistance = 1.0;
 
-  if (distance < minDistance && distance > 0) {
+  if (distance < minDistance && distance > 0.0001) {
     const nx = dx / distance;
     const nz = dz / distance;
 
@@ -30,18 +32,20 @@ export function checkBallCollision(ball1, ball2) {
 
     if (dvn > 0) {
       const restitution = 0.95;
+      const impulse = (1 + restitution) * dvn / 2;
 
-      ball1.userData.velocity.x -= dvn * nx * restitution;
-      ball1.userData.velocity.z -= dvn * nz * restitution;
-      ball2.userData.velocity.x += dvn * nx * restitution;
-      ball2.userData.velocity.z += dvn * nz * restitution;
-
-      const overlap = minDistance - distance;
-      ball1.position.x -= overlap * nx * 0.5;
-      ball1.position.z -= overlap * nz * 0.5;
-      ball2.position.x += overlap * nx * 0.5;
-      ball2.position.z += overlap * nz * 0.5;
+      ball1.userData.velocity.x -= impulse * nx;
+      ball1.userData.velocity.z -= impulse * nz;
+      ball2.userData.velocity.x += impulse * nx;
+      ball2.userData.velocity.z += impulse * nz;
     }
+
+    const overlap = minDistance - distance;
+    const separationRatio = overlap / distance * 0.51;
+    ball1.position.x -= dx * separationRatio;
+    ball1.position.z -= dz * separationRatio;
+    ball2.position.x += dx * separationRatio;
+    ball2.position.z += dz * separationRatio;
   }
 }
 
