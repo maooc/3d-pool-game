@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { updatePhysics, checkBallCollision, checkPocketCollision, checkWallCollision } from './physics.js';
-import { createTable, createBall, createPockets } from './table.js';
+import { createTable, createPockets } from './table.js';
 
 let scene, camera, renderer, controls;
 let balls = [];
@@ -166,10 +166,23 @@ function onMouseDown(event) {
   controls.enabled = false;
 }
 
-function onMouseMove(event) {
-  mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
-  mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+function getWorldPosition(screenX, screenY) {
+  mouse.x = (screenX / window.innerWidth) * 2 - 1;
+  mouse.y = -(screenY / window.innerHeight) * 2 + 1;
 
+  raycaster.setFromCamera(mouse, camera);
+
+  const planeNormal = new THREE.Vector3(0, 1, 0);
+  const planePoint = new THREE.Vector3(0, 0, 0);
+  const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(planeNormal, planePoint);
+
+  const intersection = new THREE.Vector3();
+  raycaster.ray.intersectPlane(plane, intersection);
+
+  return intersection;
+}
+
+function onMouseMove(event) {
   if (isAiming) {
     aimEndPos.set(event.clientX, event.clientY);
     const dx = aimEndPos.x - aimStartPos.x;
@@ -179,10 +192,13 @@ function onMouseMove(event) {
     document.getElementById('power-fill').style.width = `${power}%`;
     document.getElementById('power-value').textContent = Math.round(power);
 
+    const startWorldPos = getWorldPosition(aimStartPos.x, aimStartPos.y);
+    const endWorldPos = getWorldPosition(aimEndPos.x, aimEndPos.y);
+
     const direction = new THREE.Vector3(
-      aimStartPos.x - aimEndPos.x,
+      startWorldPos.x - endWorldPos.x,
       0,
-      aimStartPos.y - aimEndPos.y
+      startWorldPos.z - endWorldPos.z
     ).normalize();
 
     const aimEndPoint = cueBall.position.clone().add(direction.multiplyScalar(10));
@@ -199,10 +215,13 @@ function onMouseUp(event) {
   aimLine.visible = false;
 
   if (power > 5) {
+    const startWorldPos = getWorldPosition(aimStartPos.x, aimStartPos.y);
+    const endWorldPos = getWorldPosition(aimEndPos.x, aimEndPos.y);
+
     const direction = new THREE.Vector3(
-      aimStartPos.x - aimEndPos.x,
+      startWorldPos.x - endWorldPos.x,
       0,
-      aimStartPos.y - aimEndPos.y
+      startWorldPos.z - endWorldPos.z
     ).normalize();
 
     const force = power * 0.15;

@@ -1,3 +1,5 @@
+import * as THREE from 'three';
+
 export function createTable(scene, width, height) {
   const tableGroup = new THREE.Group();
 
