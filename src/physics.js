@@ -19,7 +19,7 @@ export function checkBallCollision(ball1, ball2) {
   const distance = Math.sqrt(dx * dx + dz * dz);
   const minDistance = 1.0;
 
-  if (distance < minDistance && distance > 0) {
+  if (distance < minDistance && distance > 0.001) {
     const nx = dx / distance;
     const nz = dz / distance;
 
@@ -30,11 +30,12 @@ export function checkBallCollision(ball1, ball2) {
 
     if (dvn > 0) {
       const restitution = 0.95;
+      const impulse = (1 + restitution) * dvn / 2;
 
-      ball1.userData.velocity.x -= dvn * nx * restitution;
-      ball1.userData.velocity.z -= dvn * nz * restitution;
-      ball2.userData.velocity.x += dvn * nx * restitution;
-      ball2.userData.velocity.z += dvn * nz * restitution;
+      ball1.userData.velocity.x -= impulse * nx;
+      ball1.userData.velocity.z -= impulse * nz;
+      ball2.userData.velocity.x += impulse * nx;
+      ball2.userData.velocity.z += impulse * nz;
 
       const overlap = minDistance - distance;
       ball1.position.x -= overlap * nx * 0.5;
