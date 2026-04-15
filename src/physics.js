@@ -23,19 +23,39 @@ export function checkBallCollision(ball1, ball2) {
     const nx = dx / distance;
     const nz = dz / distance;
 
+    // 相对速度
     const dvx = ball1.userData.velocity.x - ball2.userData.velocity.x;
     const dvz = ball1.userData.velocity.z - ball2.userData.velocity.z;
 
+    // 相对速度在碰撞法线方向的分量
     const dvn = dvx * nx + dvz * nz;
 
+    // 只有相互靠近时才处理碰撞
     if (dvn > 0) {
       const restitution = 0.95;
 
-      ball1.userData.velocity.x -= dvn * nx * restitution;
-      ball1.userData.velocity.z -= dvn * nz * restitution;
-      ball2.userData.velocity.x += dvn * nx * restitution;
-      ball2.userData.velocity.z += dvn * nz * restitution;
+      // 弹性碰撞公式（质量相等时）
+      // 沿碰撞法线方向交换速度分量
+      const v1n = ball1.userData.velocity.x * nx + ball1.userData.velocity.z * nz;
+      const v2n = ball2.userData.velocity.x * nx + ball2.userData.velocity.z * nz;
 
+      // 新的法线方向速度（考虑弹性系数）
+      const newV1n = (v1n * (1 - restitution) + v2n * (1 + restitution)) / 2;
+      const newV2n = (v2n * (1 - restitution) + v1n * (1 + restitution)) / 2;
+
+      // 切线方向速度保持不变
+      const v1tX = ball1.userData.velocity.x - v1n * nx;
+      const v1tZ = ball1.userData.velocity.z - v1n * nz;
+      const v2tX = ball2.userData.velocity.x - v2n * nx;
+      const v2tZ = ball2.userData.velocity.z - v2n * nz;
+
+      // 合成新速度
+      ball1.userData.velocity.x = newV1n * nx + v1tX;
+      ball1.userData.velocity.z = newV1n * nz + v1tZ;
+      ball2.userData.velocity.x = newV2n * nx + v2tX;
+      ball2.userData.velocity.z = newV2n * nz + v2tZ;
+
+      // 分离重叠的球
       const overlap = minDistance - distance;
       ball1.position.x -= overlap * nx * 0.5;
       ball1.position.z -= overlap * nz * 0.5;
