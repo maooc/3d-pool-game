@@ -179,15 +179,33 @@ function onMouseMove(event) {
     document.getElementById('power-fill').style.width = `${power}%`;
     document.getElementById('power-value').textContent = Math.round(power);
 
-    const direction = new THREE.Vector3(
-      aimStartPos.x - aimEndPos.x,
-      0,
-      aimStartPos.y - aimEndPos.y
-    ).normalize();
+    // 使用射线投射计算瞄准方向
+    // 从相机位置向鼠标位置投射射线，与球桌平面(y=BALL_RADIUS)相交
+    raycaster.setFromCamera(mouse, camera);
 
-    const aimEndPoint = cueBall.position.clone().add(direction.multiplyScalar(10));
-    updateAimLine(cueBall.position.clone().setY(BALL_RADIUS), aimEndPoint);
-    aimLine.visible = true;
+    // 创建一个虚拟平面用于射线检测（球桌平面，高度为球半径）
+    const planeNormal = new THREE.Vector3(0, 1, 0);
+    const planeConstant = -BALL_RADIUS;
+    const plane = new THREE.Plane(planeNormal, planeConstant);
+
+    const intersectPoint = new THREE.Vector3();
+    raycaster.ray.intersectPlane(plane, intersectPoint);
+
+    if (intersectPoint) {
+      // 计算从白球指向鼠标指向位置的方向
+      const direction = new THREE.Vector3()
+        .subVectors(intersectPoint, cueBall.position)
+        .normalize();
+
+      // 只考虑水平方向（x和z）
+      direction.y = 0;
+      direction.normalize();
+
+      // 瞄准线从白球位置向反方向延伸（拖动方向与击球方向相反）
+      const aimEndPoint = cueBall.position.clone().sub(direction.multiplyScalar(10));
+      updateAimLine(cueBall.position.clone().setY(BALL_RADIUS), aimEndPoint.setY(BALL_RADIUS));
+      aimLine.visible = true;
+    }
   }
 }
 
@@ -199,18 +217,34 @@ function onMouseUp(event) {
   aimLine.visible = false;
 
   if (power > 5) {
-    const direction = new THREE.Vector3(
-      aimStartPos.x - aimEndPos.x,
-      0,
-      aimStartPos.y - aimEndPos.y
-    ).normalize();
+    // 使用与 onMouseMove 相同的逻辑计算击球方向
+    raycaster.setFromCamera(mouse, camera);
 
-    const force = power * 0.15;
-    cueBall.userData.velocity.set(
-      direction.x * force,
-      0,
-      direction.z * force
-    );
+    const planeNormal = new THREE.Vector3(0, 1, 0);
+    const planeConstant = -BALL_RADIUS;
+    const plane = new THREE.Plane(planeNormal, planeConstant);
+
+    const intersectPoint = new THREE.Vector3();
+    raycaster.ray.intersectPlane(plane, intersectPoint);
+
+    if (intersectPoint) {
+      // 计算从白球指向鼠标位置的方向
+      const direction = new THREE.Vector3()
+        .subVectors(intersectPoint, cueBall.position)
+        .normalize();
+
+      // 只考虑水平方向
+      direction.y = 0;
+      direction.normalize();
+
+      // 击球方向与瞄准线相反（拖动方向与击球方向相反）
+      const force = power * 0.15;
+      cueBall.userData.velocity.set(
+        -direction.x * force,
+        0,
+        -direction.z * force
+      );
+    }
 
     document.getElementById('message').textContent = '';
   }
