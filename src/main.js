@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { updatePhysics, checkBallCollision, checkPocketCollision, checkWallCollision } from './physics.js';
-import { createTable, createBall, createPockets } from './table.js';
+import { createTable, createPockets } from './table.js';
 
 let scene, camera, renderer, controls;
 let balls = [];
@@ -166,6 +166,20 @@ function onMouseDown(event) {
   controls.enabled = false;
 }
 
+function screenToWorld(clientX, clientY) {
+  const ndcX = (clientX / window.innerWidth) * 2 - 1;
+  const ndcY = -(clientY / window.innerHeight) * 2 + 1;
+
+  const raycaster = new THREE.Raycaster();
+  raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), camera);
+
+  const tablePlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -BALL_RADIUS);
+  const intersection = new THREE.Vector3();
+  raycaster.ray.intersectPlane(tablePlane, intersection);
+
+  return intersection;
+}
+
 function onMouseMove(event) {
   mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
   mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
@@ -179,15 +193,19 @@ function onMouseMove(event) {
     document.getElementById('power-fill').style.width = `${power}%`;
     document.getElementById('power-value').textContent = Math.round(power);
 
-    const direction = new THREE.Vector3(
-      aimStartPos.x - aimEndPos.x,
-      0,
-      aimStartPos.y - aimEndPos.y
-    ).normalize();
+    const startWorld = screenToWorld(aimStartPos.x, aimStartPos.y);
+    const endWorld = screenToWorld(aimEndPos.x, aimEndPos.y);
 
-    const aimEndPoint = cueBall.position.clone().add(direction.multiplyScalar(10));
-    updateAimLine(cueBall.position.clone().setY(BALL_RADIUS), aimEndPoint);
-    aimLine.visible = true;
+    if (startWorld && endWorld) {
+      const direction = new THREE.Vector3()
+        .subVectors(startWorld, endWorld)
+        .setY(0)
+        .normalize();
+
+      const aimEndPoint = cueBall.position.clone().add(direction.multiplyScalar(10));
+      updateAimLine(cueBall.position.clone().setY(BALL_RADIUS), aimEndPoint);
+      aimLine.visible = true;
+    }
   }
 }
 
@@ -199,20 +217,24 @@ function onMouseUp(event) {
   aimLine.visible = false;
 
   if (power > 5) {
-    const direction = new THREE.Vector3(
-      aimStartPos.x - aimEndPos.x,
-      0,
-      aimStartPos.y - aimEndPos.y
-    ).normalize();
+    const startWorld = screenToWorld(aimStartPos.x, aimStartPos.y);
+    const endWorld = screenToWorld(aimEndPos.x, aimEndPos.y);
 
-    const force = power * 0.15;
-    cueBall.userData.velocity.set(
-      direction.x * force,
-      0,
-      direction.z * force
-    );
+    if (startWorld && endWorld) {
+      const direction = new THREE.Vector3()
+        .subVectors(startWorld, endWorld)
+        .setY(0)
+        .normalize();
 
-    document.getElementById('message').textContent = '';
+      const force = power * 0.15;
+      cueBall.userData.velocity.set(
+        direction.x * force,
+        0,
+        direction.z * force
+      );
+
+      document.getElementById('message').textContent = '';
+    }
   }
 
   power = 0;

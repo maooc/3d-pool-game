@@ -23,18 +23,22 @@ export function checkBallCollision(ball1, ball2) {
     const nx = dx / distance;
     const nz = dz / distance;
 
-    const dvx = ball1.userData.velocity.x - ball2.userData.velocity.x;
-    const dvz = ball1.userData.velocity.z - ball2.userData.velocity.z;
+    const v1n = ball1.userData.velocity.x * nx + ball1.userData.velocity.z * nz;
+    const v2n = ball2.userData.velocity.x * nx + ball2.userData.velocity.z * nz;
 
-    const dvn = dvx * nx + dvz * nz;
+    if (v1n - v2n > 0) {
+      const v1t = ball1.userData.velocity.x * (-nz) + ball1.userData.velocity.z * nx;
+      const v2t = ball2.userData.velocity.x * (-nz) + ball2.userData.velocity.z * nx;
 
-    if (dvn > 0) {
-      const restitution = 0.95;
+      const restitution = 1.0;
 
-      ball1.userData.velocity.x -= dvn * nx * restitution;
-      ball1.userData.velocity.z -= dvn * nz * restitution;
-      ball2.userData.velocity.x += dvn * nx * restitution;
-      ball2.userData.velocity.z += dvn * nz * restitution;
+      const v1nNew = v2n * restitution;
+      const v2nNew = v1n * restitution;
+
+      ball1.userData.velocity.x = v1nNew * nx + v1t * (-nz);
+      ball1.userData.velocity.z = v1nNew * nz + v1t * nx;
+      ball2.userData.velocity.x = v2nNew * nx + v2t * (-nz);
+      ball2.userData.velocity.z = v2nNew * nz + v2t * nx;
 
       const overlap = minDistance - distance;
       ball1.position.x -= overlap * nx * 0.5;
