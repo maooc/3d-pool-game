@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { updatePhysics, checkBallCollision, checkPocketCollision, checkWallCollision } from './physics.js';
-import { createTable, createBall, createPockets } from './table.js';
+import { createTable, createPockets } from './table.js';
 
 let scene, camera, renderer, controls;
 let balls = [];
@@ -166,11 +166,31 @@ function onMouseDown(event) {
   controls.enabled = false;
 }
 
-function onMouseMove(event) {
+function getWorldPositionOnTable(event) {
   mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
   mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
 
+  raycaster.setFromCamera(mouse, camera);
+  const planeNormal = new THREE.Vector3(0, 1, 0);
+  const planePoint = new THREE.Vector3(0, 0, 0);
+  const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(planeNormal, planePoint);
+  
+  const intersection = new THREE.Vector3();
+  raycaster.ray.intersectPlane(plane, intersection);
+  
+  return intersection;
+}
+
+function onMouseMove(event) {
   if (isAiming) {
+    const startWorldPos = cueBall.position.clone();
+    const endWorldPos = getWorldPositionOnTable(event);
+    
+    const direction = new THREE.Vector3()
+      .subVectors(startWorldPos, endWorldPos)
+      .setY(0)
+      .normalize();
+
     aimEndPos.set(event.clientX, event.clientY);
     const dx = aimEndPos.x - aimStartPos.x;
     const dy = aimEndPos.y - aimStartPos.y;
@@ -178,12 +198,6 @@ function onMouseMove(event) {
 
     document.getElementById('power-fill').style.width = `${power}%`;
     document.getElementById('power-value').textContent = Math.round(power);
-
-    const direction = new THREE.Vector3(
-      aimStartPos.x - aimEndPos.x,
-      0,
-      aimStartPos.y - aimEndPos.y
-    ).normalize();
 
     const aimEndPoint = cueBall.position.clone().add(direction.multiplyScalar(10));
     updateAimLine(cueBall.position.clone().setY(BALL_RADIUS), aimEndPoint);
@@ -199,11 +213,13 @@ function onMouseUp(event) {
   aimLine.visible = false;
 
   if (power > 5) {
-    const direction = new THREE.Vector3(
-      aimStartPos.x - aimEndPos.x,
-      0,
-      aimStartPos.y - aimEndPos.y
-    ).normalize();
+    const startWorldPos = cueBall.position.clone();
+    const endWorldPos = getWorldPositionOnTable(event);
+    
+    const direction = new THREE.Vector3()
+      .subVectors(startWorldPos, endWorldPos)
+      .setY(0)
+      .normalize();
 
     const force = power * 0.15;
     cueBall.userData.velocity.set(
